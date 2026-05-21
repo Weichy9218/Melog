@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f3ea;
+  --foreground: #2f3342;
+  --muted: #eee5d9;
+  --muted-foreground: #7a746b;
+  --card: #fffbf8;
+  --card-foreground: #2f3342;
+  --border: #e8ded2;
+  --input: #dacfc1;
+  --primary: #8fb8a8;
+  --primary-foreground: #21332e;
+  --secondary: #f0e6d8;
+  --secondary-foreground: #3b382f;
+  --accent: #f6b59d;
+  --accent-foreground: #3c2a22;
+  --soft-purple: #b8a7d9;
+  --destructive: #943333;
+  --destructive-foreground: #fff8f5;
+  --ring: #8fb8a8;
+  --radius: 8px;
+  --shadow-soft: 0 18px 50px -38px rgba(62, 49, 35, 0.68);
+  --shadow-raised: 0 22px 60px -36px rgba(41, 53, 45, 0.44);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
+  --radius-sm: 6px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --font-sans: "Geist", "Satoshi", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", "SFMono-Regular", "Cascadia Code", "Roboto Mono", ui-monospace, monospace;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    linear-gradient(180deg, rgba(255, 251, 248, 0.94) 0%, rgba(247, 243, 234, 0) 46%),
+    linear-gradient(90deg, rgba(143, 184, 168, 0.08) 0%, rgba(143, 184, 168, 0) 34%, rgba(246, 181, 157, 0.08) 100%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  text-rendering: geometricPrecision;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+textarea {
+  field-sizing: content;
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background-image:
+    linear-gradient(rgba(32, 40, 35, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(32, 40, 35, 0.016) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent 74%);
+}
+
+::selection {
+  background: rgba(143, 184, 168, 0.28);
+}
+
+.melog-focus {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+}
+
+.surface-panel {
+  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(180deg, rgba(255, 253, 247, 0.96), rgba(255, 251, 242, 0.88)),
+    var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.raised-panel {
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  box-shadow: var(--shadow-raised);
+}
+
+.subtle-divider {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--border) 84%, transparent), transparent);
+}
+
+.page-motion > * {
+  animation: melog-rise 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.page-motion > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.page-motion > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.page-motion > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+@keyframes melog-rise {
+  from {
+    opacity: 0.92;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .page-motion > * {
+    animation: none;
+  }
+}

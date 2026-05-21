@@ -1,0 +1,9 @@
+agent:
+  client: codex_sub2api
+  client_args:
+    model: gpt-5.4
+    temperature: 0.2
+    max_tokens: 8192
+    reasoning_effort: high
+    api_key_env: GPT_sub2api_apikey
+    base_url_env: GPT_sub2api_URL

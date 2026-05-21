@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String         @id @default(cuid())
+  status        SessionStatus  @default(intake)
+  situationType SituationType?
+  recipientType RecipientType?
+  desiredTone   DesiredTone?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  rawLog         RawLog?
+  riskCheck      RiskCheck?
+  emotionSummary EmotionSummary?
+  rewriteOptions RewriteOption[]
+  selection      SessionSelection?
+  actionRecord   ActionRecord?
+  reviewRecord   ReviewRecord?
+  events         EventLog[]
+}
+
+model RawLog {
+  id        String   @id @default(cuid())
+  sessionId String   @unique
+  text      String
+  createdAt DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model RiskCheck {
+  id         String    @id @default(cuid())
+  sessionId  String    @unique
+  level      RiskLevel @default(low)
+  categories String
+  reason     String?
+  createdAt  DateTime  @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model EmotionSummary {
+  id          String   @id @default(cuid())
+  sessionId   String   @unique
+  summary     String
+  emotions    String
+  userNeed    String?
+  gentleNext  String?
+  createdAt   DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model RewriteOption {
+  id          String   @id @default(cuid())
+  sessionId   String
+  tone        ToneType
+  title       String
+  content     String
+  suitableFor String?
+  rationale   String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  session    Session            @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  selections SessionSelection[]
+
+  @@index([sessionId])
+}
+
+model SessionSelection {
+  id              String   @id @default(cuid())
+  sessionId       String   @unique
+  rewriteOptionId String?
+  editedContent   String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  session       Session        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  rewriteOption RewriteOption? @relation(fields: [rewriteOptionId], references: [id], onDelete: SetNull)
+}
+
+model ActionRecord {
+  id          String   @id @default(cuid())
+  sessionId   String   @unique
+  channel     Channel?
+  targetLabel String?
+  copiedAt    DateTime?
+  sentAt      DateTime?
+  actionNote  String?
+  createdAt   DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model ReviewRecord {
+  id          String   @id @default(cuid())
+  sessionId   String   @unique
+  result      String?
+  userFeeling String?
+  aiSummary   String?
+  nextStep    String?
+  createdAt   DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model EventLog {
+  id        String   @id @default(cuid())
+  sessionId String?
+  name      EventName
+  payload   String?
+  createdAt DateTime @default(now())
+
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+  @@index([name])
+}
+
+enum SessionStatus {
+  intake
+  risk_blocked
+  drafts_ready
+  ready_to_send
+  action_logged
+  reviewed
+}
+
+enum SituationType {
+  ask_advice
+  seek_opportunity
+  explain_delay
+  team_communication
+  decline
+  apologize
+  social_icebreak
+  ask_meetup
+  repair_relationship
+  other
+}
+
+enum RecipientType {
+  friend
+  classmate
+  teammate
+  senior
+  teacher
+  external_peer
+  other
+}
+
+enum DesiredTone {
+  light
+  formal
+  sincere
+}
+
+enum RiskLevel {
+  low
+  medium
+  high
+}
+
+enum ToneType {
+  light
+  formal
+  sincere
+}
+
+enum Channel {
+  wechat
+  qq
+  email
+  xiaohongshu
+  custom
+}
+
+enum EventName {
+  raw_log_created
+  risk_detected
+  rewrite_generated
+  rewrite_selected
+  message_edited
+  message_copied
+  marked_sent
+  review_submitted
+  growth_artifact_created
+}
