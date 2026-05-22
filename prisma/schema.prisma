@@ -8,189 +8,88 @@ datasource db {
 }
 
 model Session {
-  id            String         @id @default(cuid())
-  status        SessionStatus  @default(intake)
-  situationType SituationType?
-  recipientType RecipientType?
-  desiredTone   DesiredTone?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id         String        @id @default(cuid())
+  status     SessionStatus @default(idle)
+  title      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
 
-  rawLog         RawLog?
-  riskCheck      RiskCheck?
-  emotionSummary EmotionSummary?
-  rewriteOptions RewriteOption[]
-  selection      SessionSelection?
-  actionRecord   ActionRecord?
-  reviewRecord   ReviewRecord?
-  events         EventLog[]
+  voiceTurns VoiceTurn[]
+  events     EventLog[]
 }
 
-model RawLog {
-  id        String   @id @default(cuid())
-  sessionId String   @unique
-  text      String
-  createdAt DateTime @default(now())
+model VoiceTurn {
+  id               String    @id @default(cuid())
+  sessionId         String
+  inputMode         InputMode @default(text)
+  transcript        String
+  intent            String?
+  targetPerson      String?
+  relationshipType  String?
+  sensitivity       String?
+  emotionPrimary    String?
+  emotionJson       String?
+  safetyMode        SafetyMode @default(normal)
+  riskLevel         String?
+  riskJson          String?
+  deliveryGoal      String?
+  deliveryStrategy  String?
+  firstMove         String?
+  voiceReplyText    String?
+  voiceReplyAudioKey String?
+  sendableTitle     String?
+  sendableText      String?
+  sendableMicrocopy String?
+  qualityJson       String?
+  oneLineRead       String?
+  uiMood            String?
+  userAudioKey      String?
+  durationMs        Int?
+  copiedAt          DateTime?
+  savedAt           DateTime?
+  createdAt         DateTime  @default(now())
 
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-}
-
-model RiskCheck {
-  id         String    @id @default(cuid())
-  sessionId  String    @unique
-  level      RiskLevel @default(low)
-  categories String
-  reason     String?
-  createdAt  DateTime  @default(now())
-
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-}
-
-model EmotionSummary {
-  id          String   @id @default(cuid())
-  sessionId   String   @unique
-  summary     String
-  emotions    String
-  userNeed    String?
-  gentleNext  String?
-  createdAt   DateTime @default(now())
-
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-}
-
-model RewriteOption {
-  id          String   @id @default(cuid())
-  sessionId   String
-  tone        ToneType
-  title       String
-  content     String
-  suitableFor String?
-  rationale   String?
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-
-  session    Session            @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  selections SessionSelection[]
+  session           Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId])
-}
-
-model SessionSelection {
-  id              String   @id @default(cuid())
-  sessionId       String   @unique
-  rewriteOptionId String?
-  editedContent   String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  session       Session        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  rewriteOption RewriteOption? @relation(fields: [rewriteOptionId], references: [id], onDelete: SetNull)
-}
-
-model ActionRecord {
-  id          String   @id @default(cuid())
-  sessionId   String   @unique
-  channel     Channel?
-  targetLabel String?
-  copiedAt    DateTime?
-  sentAt      DateTime?
-  actionNote  String?
-  createdAt   DateTime @default(now())
-
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-}
-
-model ReviewRecord {
-  id          String   @id @default(cuid())
-  sessionId   String   @unique
-  result      String?
-  userFeeling String?
-  aiSummary   String?
-  nextStep    String?
-  createdAt   DateTime @default(now())
-
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@index([createdAt])
 }
 
 model EventLog {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   sessionId String?
   name      EventName
   payload   String?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
-  session Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  session   Session?  @relation(fields: [sessionId], references: [id], onDelete: SetNull)
 
   @@index([sessionId])
   @@index([name])
 }
 
 enum SessionStatus {
-  intake
+  idle
+  processing
+  completed
   risk_blocked
-  drafts_ready
-  ready_to_send
-  action_logged
-  reviewed
+  archived
 }
 
-enum SituationType {
-  ask_advice
-  seek_opportunity
-  explain_delay
-  team_communication
-  decline
-  apologize
-  social_icebreak
-  ask_meetup
-  repair_relationship
-  other
+enum InputMode {
+  voice
+  text
 }
 
-enum RecipientType {
-  friend
-  classmate
-  teammate
-  senior
-  teacher
-  external_peer
-  other
-}
-
-enum DesiredTone {
-  light
-  formal
-  sincere
-}
-
-enum RiskLevel {
-  low
-  medium
-  high
-}
-
-enum ToneType {
-  light
-  formal
-  sincere
-}
-
-enum Channel {
-  wechat
-  qq
-  email
-  xiaohongshu
-  custom
+enum SafetyMode {
+  normal
+  careful
+  blocked
 }
 
 enum EventName {
-  raw_log_created
+  voice_turn_created
+  voice_turn_copied
+  voice_turn_saved
   risk_detected
-  rewrite_generated
-  rewrite_selected
-  message_edited
-  message_copied
-  marked_sent
-  review_submitted
-  growth_artifact_created
 }

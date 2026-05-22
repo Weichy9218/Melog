@@ -1,4 +1,4 @@
-import { AppShell, TopNav } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 
 export default function MainLayout({
   children,
@@ -7,7 +7,6 @@ export default function MainLayout({
 }>) {
   return (
     <AppShell>
-      <TopNav />
       {children}
     </AppShell>
   );

@@ -1,26 +1,39 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f3ea;
-  --foreground: #2f3342;
+  --background: #f8f2ea;
+  --background-warm: #fff7ee;
+  --foreground: #283044;
+  --surface: rgba(255, 252, 247, 0.88);
+  --surface-solid: #fffdf9;
   --muted: #eee5d9;
-  --muted-foreground: #7a746b;
-  --card: #fffbf8;
-  --card-foreground: #2f3342;
-  --border: #e8ded2;
+  --muted-foreground: #7c746d;
+  --text-faint: #a39a91;
+  --card: #fffdf9;
+  --card-foreground: #283044;
+  --border: rgba(75, 57, 38, 0.1);
   --input: #dacfc1;
   --primary: #8fb8a8;
+  --primary-deep: #517d6c;
+  --primary-soft: #ddebe4;
   --primary-foreground: #21332e;
   --secondary: #f0e6d8;
   --secondary-foreground: #3b382f;
-  --accent: #f6b59d;
+  --accent: #f4b49d;
+  --apricot-soft: #ffe2d4;
   --accent-foreground: #3c2a22;
   --soft-purple: #b8a7d9;
+  --lavender-soft: #eee8fa;
   --destructive: #943333;
   --destructive-foreground: #fff8f5;
   --ring: #8fb8a8;
-  --radius: 8px;
-  --shadow-soft: 0 18px 50px -38px rgba(62, 49, 35, 0.68);
+  --radius: 10px;
+  --radius-control: 10px;
+  --radius-note: 24px;
+  --radius-orb: 999px;
+  --shadow-soft: 0 24px 80px rgba(87, 66, 44, 0.1);
+  --shadow-note: 0 24px 80px rgba(87, 66, 44, 0.1);
+  --shadow-orb: 0 20px 70px rgba(143, 184, 168, 0.4);
   --shadow-raised: 0 22px 60px -36px rgba(41, 53, 45, 0.44);
 }
 
@@ -61,8 +74,9 @@ html {
 body {
   min-height: 100vh;
   background:
-    linear-gradient(180deg, rgba(255, 251, 248, 0.94) 0%, rgba(247, 243, 234, 0) 46%),
-    linear-gradient(90deg, rgba(143, 184, 168, 0.08) 0%, rgba(143, 184, 168, 0) 34%, rgba(246, 181, 157, 0.08) 100%),
+    radial-gradient(circle at 50% 8%, rgba(244, 180, 157, 0.24), transparent 34%),
+    radial-gradient(circle at 20% 82%, rgba(143, 184, 168, 0.22), transparent 36%),
+    radial-gradient(circle at 86% 72%, rgba(184, 167, 217, 0.12), transparent 30%),
     var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -78,19 +92,6 @@ select {
 
 textarea {
   field-sizing: content;
-}
-
-body::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  content: "";
-  background-image:
-    linear-gradient(rgba(32, 40, 35, 0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(32, 40, 35, 0.016) 1px, transparent 1px);
-  background-size: 26px 26px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent 74%);
 }
 
 ::selection {
@@ -137,6 +138,178 @@ body::before {
   animation-delay: 120ms;
 }
 
+.voice-composer {
+  min-height: calc(100vh - 2rem);
+}
+
+.start-mode,
+.result-mode {
+  animation: melog-rise 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.voice-orb {
+  background:
+    radial-gradient(circle at 38% 30%, rgba(255, 253, 249, 0.95), rgba(255, 225, 212, 0.68) 24%, rgba(148, 185, 168, 0.94) 68%),
+    #94b9a8;
+  box-shadow:
+    var(--shadow-orb),
+    inset 0 -18px 42px rgba(95, 142, 123, 0.24),
+    inset 0 18px 38px rgba(255, 255, 255, 0.38);
+  color: #23362f;
+  animation: voice-breathe 3.8s ease-in-out infinite;
+}
+
+.voice-orb-active {
+  animation: voice-listening 1.2s ease-in-out infinite;
+}
+
+.voice-orb-done {
+  filter: saturate(1.08) brightness(1.03);
+}
+
+.voice-orb-blocked {
+  filter: grayscale(0.26) saturate(0.76);
+}
+
+.voice-orb-ring {
+  position: absolute;
+  inset: -12px;
+  border: 1px solid rgba(148, 185, 168, 0.32);
+  border-radius: 999px;
+  opacity: 0;
+}
+
+.voice-orb-ring-one {
+  animation: voice-ring 2.8s ease-out infinite;
+}
+
+.voice-orb-ring-two {
+  animation: voice-ring 2.8s 1.3s ease-out infinite;
+}
+
+.voice-note {
+  background:
+    linear-gradient(180deg, rgba(255, 253, 249, 0.92), rgba(255, 249, 242, 0.78)),
+    rgba(255, 251, 247, 0.82);
+}
+
+.voice-input-panel {
+  border: 1px solid rgba(68, 50, 34, 0.07);
+  border-radius: var(--radius-note);
+  background:
+    linear-gradient(180deg, rgba(255, 253, 249, 0.78), rgba(255, 247, 239, 0.58)),
+    rgba(255, 252, 247, 0.68);
+  box-shadow: 0 18px 62px rgba(87, 66, 44, 0.08);
+  padding: 16px;
+  backdrop-filter: blur(18px);
+}
+
+.input-dock textarea {
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.input-dock textarea:focus {
+  background: rgba(255, 253, 249, 0.94);
+  box-shadow: inset 0 0 0 1px rgba(143, 184, 168, 0.28);
+}
+
+.sendable-note {
+  border: 1px solid rgba(68, 50, 34, 0.08);
+  border-radius: var(--radius-note);
+  background: rgba(255, 253, 249, 0.92);
+  box-shadow: var(--shadow-note);
+  padding: 24px;
+}
+
+.sendable-editor {
+  caret-color: var(--primary-deep);
+}
+
+.sendable-editor:focus {
+  background:
+    linear-gradient(180deg, rgba(255, 253, 249, 0.22), rgba(255, 247, 239, 0.18)),
+    transparent;
+}
+
+.result-note {
+  border-radius: var(--radius-note);
+  background:
+    linear-gradient(180deg, rgba(247, 252, 248, 0.76), rgba(238, 246, 240, 0.48)),
+    rgba(255, 252, 247, 0.56);
+  padding: 18px;
+}
+
+.next-step-note {
+  border-radius: var(--radius-note);
+  background:
+    linear-gradient(180deg, rgba(238, 246, 240, 0.82), rgba(255, 253, 249, 0.54)),
+    rgba(148, 185, 168, 0.14);
+  padding: 18px;
+}
+
+.transcript-disclosure {
+  border-radius: var(--radius-control);
+}
+
+.voice-note-melog {
+  background:
+    linear-gradient(180deg, rgba(247, 252, 248, 0.9), rgba(238, 246, 240, 0.72)),
+    rgba(148, 185, 168, 0.12);
+}
+
+.voice-note-sendable {
+  background:
+    linear-gradient(180deg, rgba(255, 250, 245, 0.96), rgba(255, 225, 212, 0.28)),
+    rgba(255, 253, 249, 0.84);
+}
+
+.voice-note-safety {
+  background:
+    linear-gradient(180deg, rgba(255, 248, 245, 0.95), rgba(255, 225, 212, 0.36)),
+    rgba(255, 253, 249, 0.82);
+}
+
+.voice-bottom-bar {
+  z-index: 10;
+}
+
+@keyframes voice-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.025);
+  }
+}
+
+@keyframes voice-listening {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes voice-ring {
+  0% {
+    opacity: 0.48;
+    transform: scale(0.86);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+
 @keyframes melog-rise {
   from {
     opacity: 0.92;
@@ -155,6 +328,12 @@ body::before {
   }
 
   .page-motion > * {
+    animation: none;
+  }
+
+  .voice-orb,
+  .voice-orb-active,
+  .voice-orb-ring {
     animation: none;
   }
 }

@@ -1,13 +1,10 @@
 import Link from "next/link";
 
-import { deleteSessionAction } from "@/app/actions/session-actions";
-import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { recipientOptions, situationOptions, statusLabels } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
-import { formatDateTime, sessionTitle } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -15,69 +12,63 @@ export default async function ArchivePage() {
   const sessions = await prisma.session.findMany({
     orderBy: { updatedAt: "desc" },
     include: {
-      rawLog: true,
-      riskCheck: true,
-      emotionSummary: true,
-      actionRecord: true,
-      reviewRecord: true,
+      voiceTurns: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
     },
   });
 
-  return (
-    <div className="page-motion mx-auto grid w-full max-w-3xl gap-5">
-      <div className="flex items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <h1 className="text-2xl font-semibold">Archive</h1>
-          <p className="text-sm leading-6 text-muted-foreground">这是你的私密记录。列表默认不展示 Raw Log 正文。</p>
-        </div>
-        <Button asChild size="sm">
-          <Link href="/sessions/new">开始写一句话</Link>
-        </Button>
-      </div>
+  const voiceSessions = sessions.filter((session) => session.voiceTurns.length > 0);
 
-      {sessions.length === 0 ? (
-        <Card>
+  return (
+    <div className="page-motion mx-auto grid w-full max-w-[640px] gap-5">
+      <header className="flex items-end justify-between gap-4 py-1">
+        <div className="grid gap-1">
+          <Link className="text-sm text-muted-foreground transition-colors hover:text-foreground" href="/">
+            Melog
+          </Link>
+          <h1 className="text-2xl font-semibold">历史</h1>
+          <p className="text-sm leading-6 text-muted-foreground">这里只显示标题、时间、情绪和复制状态，不展示完整原话。</p>
+        </div>
+        <Button asChild className="rounded-full" size="sm">
+          <Link href="/">再说一句</Link>
+        </Button>
+      </header>
+
+      {voiceSessions.length === 0 ? (
+        <Card className="border-transparent bg-[rgba(255,253,249,0.72)]">
           <CardHeader>
             <CardTitle>还没有历史</CardTitle>
-            <CardDescription>完成一次整理后，这里会出现可继续的任务。</CardDescription>
+            <CardDescription>完成一次整理后，这里会出现一张很轻的记录。</CardDescription>
           </CardHeader>
         </Card>
       ) : (
         <div className="grid gap-3">
-          {sessions.map((session) => (
-            <Card key={session.id} className="bg-card/82">
-              <CardHeader className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                <div className="grid gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <CardTitle className="leading-6">{sessionTitle(session)}</CardTitle>
-                    <Badge variant={session.reviewRecord ? "default" : "secondary"}>{statusLabels[session.status]}</Badge>
+          {voiceSessions.map((session) => {
+            const turn = session.voiceTurns[0];
+
+            return (
+              <Card key={session.id} className="border-transparent bg-[rgba(255,253,249,0.78)]">
+                <CardHeader className="grid gap-2">
+                  <div className="grid gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CardTitle className="leading-6">{session.title ?? turn.sendableTitle ?? "一次想说出口的话"}</CardTitle>
+                      <Badge variant={turn.safetyMode === "blocked" ? "outline" : turn.copiedAt ? "default" : "secondary"}>
+                        {turn.safetyMode === "blocked" ? "安全提示" : turn.copiedAt ? "已复制" : "未复制"}
+                      </Badge>
+                    </div>
+                    <CardDescription>
+                      {formatDateTime(turn.createdAt)} · {turn.safetyMode === "careful" ? "谨慎表达" : turn.emotionPrimary ?? "情绪未命名"} ·{" "}
+                      {turn.firstMove ?? turn.intent ?? "unknown"}
+                    </CardDescription>
                   </div>
-                  <CardDescription>
-                    {formatDateTime(session.updatedAt)} · 场景：{labelFor(situationOptions, session.situationType ?? "other")} · 对象：
-                    {labelFor(recipientOptions, session.recipientType ?? "other")} · {session.actionRecord?.sentAt ? "已发送" : "未标记发送"} ·{" "}
-                    {session.reviewRecord ? "已复盘" : "未复盘"}
-                  </CardDescription>
-                </div>
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={session.status === "risk_blocked" ? `/sessions/${session.id}/safety` : `/sessions/${session.id}`}>继续</Link>
-                  </Button>
-                  <form action={deleteSessionAction}>
-                    <input name="sessionId" type="hidden" value={session.id} />
-                    <SubmitButton type="submit" variant="ghost" size="sm" pendingText="删除中...">
-                      删除
-                    </SubmitButton>
-                  </form>
-                </div>
-              </CardHeader>
-            </Card>
-          ))}
+                </CardHeader>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
   );
-}
-
-function labelFor<T extends string>(options: Array<{ value: T; label: string }>, value: T) {
-  return options.find((option) => option.value === value)?.label ?? value;
 }

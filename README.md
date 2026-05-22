@@ -1,37 +1,40 @@
 # Melog（说了吗）
 
-Melog 是一个 AI 递话员：把“说不出口的话”整理成“今天能发给真人的话”。
+Melog 是一个 voice-first AI 递话员。
 
-MVP 只跑一个闭环：
+你说一段乱的、私密的、说不出口的话。
+Melog 会听懂关系、情绪和分寸，把它整理成一条今天可以发给真人的消息。
 
 ```text
-写下 -> 被理解 -> 生成可发送话术 -> 复制/标记已发送 -> 复盘
+说给 Melog -> 被听懂 -> 得到一条能发的话 -> 复制给真人
 ```
 
-Melog 不是 AI 朋友、AI 恋人、长期陪聊或心理治疗产品。目标不是让用户留在 AI 里，而是帮助用户完成一次真实开口。
+Melog 不是 AI 朋友、AI 恋人、长期陪聊或心理治疗产品。
+它的目标不是让用户留在 AI 里，而是帮助用户完成一次真实开口。
 
-## Product Boundary
-
-北极星指标：真实开口次数，也就是用户完成一次复制或标记已发送的 Session 数。
+## MVP
 
 包含：
 
-- Home 快速入口和快捷场景
-- Session Workspace
-- 私密 Raw Log
-- Risk Check 和 Safety 拦截
-- Emotion Summary
-- 轻松版、正式版、真诚版三种话术
-- 选择、编辑、复制、保存
-- 标记已发送
-- Review Record 和复盘卡
-- 隐私优先 Archive
-- 本地 EventLog
+- 单屏 Voice Note Composer
+- 浏览器录音
+- 可编辑输入草稿台
+- `POST /api/voice/turn`
+- mock voice provider
+- APIHY Doubao text provider when `apihy_API_KEY_doubao` is present
+- Melog agent：意图识别、关系边界、情绪理解、表达策略、自检
+- 一条可复制 sendable note
+- careful mode for sensitive conversations
+- high-risk safety interruption
+- privacy-first Archive
+- local EventLog
 
 不包含：
 
+- 三版话术选择
+- 多步骤工作台
 - 公开内容流
-- 真实用户匹配
+- 真实社交匹配
 - 真实 IM 发送
 - 支付
 - 原生移动端
@@ -41,19 +44,23 @@ Melog 不是 AI 朋友、AI 恋人、长期陪聊或心理治疗产品。目标�
 
 ## Design
 
-主题：`说给真人`
+主题：`说给 Melog，发给真人`
 
-界面是温柔的任务工作区，不是聊天窗口，也不是 AI 心理诊所。
+界面是一张柔软的语音便签，不是聊天窗口、后台系统或 AI 心理诊所。
 
-- cream background
-- mist green primary
-- warm apricot accent
-- soft purple as a small hint
-- vertical workflow cards
-- privacy-first archive
-- AI-generated label on generated content
+Start Mode:
 
-设计和架构细节见 [docs/architecture.md](/Users/weichy/code/Melog/docs/architecture.md)。
+- one title
+- one Voice Orb
+- one editable input dock
+
+Result Mode:
+
+- one sendable note first
+- editable final draft
+- copy / listen / retry
+- Melog short explanation
+- transcript collapsed by default
 
 ## Tech Stack
 
@@ -63,7 +70,6 @@ Melog 不是 AI 朋友、AI 恋人、长期陪聊或心理治疗产品。目标�
 - Tailwind CSS
 - Prisma + SQLite
 - Zod
-- Server Actions
 - Playwright smoke tests
 
 ## Local Setup
@@ -90,89 +96,34 @@ npm run test:smoke
 
 `test:smoke` initializes SQLite, builds the production app, starts the local server, and covers:
 
-- low-risk full loop
+- ordinary request
+- affection confession
+- boundary/decline
+- advisor academic-exit careful mode
 - high-risk safety interruption
 
 ## Data Model
 
-Core chain:
-
 ```text
 Session
-  RawLog
-  RiskCheck
-  EmotionSummary
-  RewriteOption[]
-  SessionSelection
-  ActionRecord
-  ReviewRecord
+  VoiceTurn[]
   EventLog[]
 ```
 
-`Session.status`:
+`VoiceTurn` stores transcript, relationship metadata, safety mode, delivery plan, one sendable note, quality result, and copy timestamp.
 
-- `intake`
-- `risk_blocked`
-- `drafts_ready`
-- `ready_to_send`
-- `action_logged`
-- `reviewed`
+## API Layer
 
-## Server Actions
+- `POST /api/voice/turn`
+- `POST /api/sessions/[id]/copy`
 
-- `createSessionAction`
-- `regenerateRewritesAction`
-- `selectRewriteAction`
-- `updateSelectedDraftAction`
-- `saveForLaterAction`
-- `recordCopyAction`
-- `markSentAction`
-- `submitReviewAction`
-- `deleteSessionAction`
+No API key is required for the local MVP. The mock provider returns deterministic, intent-preserving results.
 
-The MVP keeps one active code path. Old aliases, old route redirects, empty migrations, and fallback branches should be deleted rather than preserved for speculative compatibility.
+If `apihy_BASE_URL` and `apihy_API_KEY_doubao` are present, Melog uses the Doubao text model as a controlled copy-polish layer. Local classification, safety, delivery plan, and quality guard remain deterministic.
 
-## AI Layer
+Current voice boundary:
 
-`lib/ai.ts` exposes:
-
-- `detectRisk(rawText)`
-- `analyzeEmotion(rawText, contextMeta)`
-- `generateRewrites(rawText, contextMeta, analysis)`
-- `generateReviewSummary(reviewInput)`
-
-If `OPENAI_API_KEY` or `LLM_API_KEY` is absent, Melog uses deterministic mock output so the local MVP still runs end to end.
-
-High-risk content creates the session and risk check, then routes to Safety without generating normal rewrite options.
-
-## Project Map
-
-```text
-app/
-  actions/session-actions.ts
-  (main)/
-    page.tsx
-    archive/page.tsx
-    sessions/new/page.tsx
-    sessions/[id]/page.tsx
-    sessions/[id]/safety/page.tsx
-components/
-  action-form.tsx
-  rewrite-choice.tsx
-  ui/
-lib/
-  ai.ts
-  constants.ts
-  events.ts
-  prisma.ts
-  validation.ts
-prisma/
-  schema.prisma
-  migrations/20260521000000_init/migration.sql
-  init-db.ts
-  seed.ts
-tests/
-  e2e/mvp-flow.spec.ts
-docs/
-  architecture.md
-```
+- speech input: browser Web Speech API when available, otherwise the same input dock
+- server STT: not available through the current APIHY Doubao key
+- speech reply: browser `speechSynthesis`
+- server TTS: not available through the current APIHY Doubao key

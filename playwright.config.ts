@@ -17,7 +17,7 @@ export default defineConfig({
     timeout: 15_000,
   },
   webServer: {
-    command: `npm run db:init && npm run build && PORT=${port} npm run start`,
+    command: `npm run db:init && MELOG_VOICE_PROVIDER=mock npm run build && MELOG_VOICE_PROVIDER=mock PORT=${port} npm run start`,
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,

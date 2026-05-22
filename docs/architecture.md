@@ -1,163 +1,250 @@
-# Melog Architecture
+# Melog Architecture v5
 
 ## Product Shape
 
-Melog is an AI message courier. It turns one private, messy, hard-to-say thought into one message the user can send to a real person today.
+Melog is a voice-first AI message courier.
 
-The MVP is intentionally narrow:
+The MVP takes one private, messy, hard-to-say thought and turns it into one message the user can copy to a real person today.
+
+The active loop is:
 
 ```text
-write down -> feel understood -> generate sendable drafts -> copy / mark sent -> review
+say it -> Melog understands the relationship -> get one sendable note -> copy -> review in history
 ```
 
-The product is complete only when it helps the user leave the AI workspace and act in a real relationship. It is not a diary app, AI friend, companion bot, therapy product, public content feed, or social matching network.
+Melog is not an AI friend, long-term companion, diary, therapy product, public feed, or social matching network. The product should help the user leave the AI surface and act in a real relationship.
+
+## Core Product Principle
+
+Melog does not just rewrite text.
+
+Melog decides how the message should be delivered:
+
+- direct message
+- soft opening
+- ask for a serious conversation
+- set a boundary
+- safety interruption
+
+The first user-visible result is always one sendable note.
 
 ## Design Direction
 
-Theme: `说给真人`
+Theme: `说给 Melog，发给真人`
 
-The UI should feel like a warm task workspace, not an AI clinic or chat room.
+The UI should feel like a soft voice note composer, not a workflow dashboard, chatbot, backend system, or therapy room.
 
-- Layout: vertical workflow cards, no chat timeline.
-- Density: calm and mobile-first, but action-oriented.
-- Palette: cream background, mist green primary, warm apricot accent, soft purple only as a secondary hint.
-- Shape: 8px radius or less; no nested cards; page sections are unframed bands or single workflow surfaces.
-- Copy: low-pressure, emotionally literate, and explicit that Melog does not send messages for the user.
-- AI label: every generated summary or draft must be marked as AI-generated and user-confirmed before sending.
+### Layout
 
-Main visual tokens live in [app/globals.css](/Users/weichy/code/Melog/app/globals.css).
+There are two visual modes:
 
-## Current Surfaces
+1. `Start Mode`
+   - Large Voice Orb
+   - one short prompt
+   - one editable input dock that also receives speech-recognition text
 
-- `Home`: fast start, scene shortcuts, latest private sessions.
-- `Session Workspace`: one end-to-end opening task.
-- `Safety`: high-risk interruption, no normal rewriting.
-- `Archive`: privacy-first list with status, scene, recipient type, time, action state, and review state.
+2. `Result Mode`
+   - Voice Orb shrinks
+   - sendable note becomes the primary surface
+   - final sendable draft is editable before copy
+   - Melog's short explanation appears below
+   - transcript is collapsed by default
 
-There are no legacy route aliases. If a route no longer belongs to the current product model, delete it and fix the caller.
+No workflow stepper.
+No three-option rewrite grid.
+No large permanent form.
+No unsupported-recording message unless recording is actually unavailable.
+
+### Visual Tokens
+
+Use a warm cream background, mist green primary, warm apricot accent, and soft purple only as a small hint.
+
+Surfaces should be soft and spacious.
+
+Use separate radius tokens:
+
+- small controls: `10px`
+- sendable note: `24px`
+- Voice Orb: circular
+
+## Surfaces
+
+Active surfaces:
+
+- `VoiceNoteComposer`: home page, recorder, editable input dock, result mode
+- `Voice Turn API`: accepts audio or text, runs the Melog agent, saves the turn
+- `Archive`: privacy-first list of turns
+
+## Voice Provider Boundary
+
+Provider selection:
+
+- `MELOG_VOICE_PROVIDER=mock` -> deterministic local provider for tests and demos
+- `apihy_BASE_URL` + `apihy_API_KEY_doubao` -> APIHY Doubao text provider
+- no external key -> deterministic local provider
+
+The current APIHY Doubao key supports OpenAI-compatible `chat/completions`, but does not expose usable OpenAI-compatible `audio/transcriptions` or `audio/speech` endpoints.
+
+Therefore the MVP voice path is:
+
+```text
+browser Web Speech API -> editable input dock -> Doubao text polish layer -> editable sendable draft -> browser speechSynthesis
+```
+
+When browser speech recognition is unavailable, the same input dock remains available instead of pretending that server STT worked.
+
+Doubao is intentionally a copy-polish layer only. Local code owns intent classification, safety, delivery plan, and quality guard so model JSON drift cannot change product behavior.
 
 ## State Machine
 
-`Session.status` is the business stage, not a click event log.
+`Session.status` is the business stage:
 
 ```ts
 type SessionStatus =
-  | "intake"
+  | "idle"
+  | "processing"
+  | "completed"
   | "risk_blocked"
-  | "drafts_ready"
-  | "ready_to_send"
-  | "action_logged"
-  | "reviewed";
+  | "archived";
 ```
 
-- `intake`: raw log exists; no generated result yet.
-- `risk_blocked`: high-risk content has stopped the normal flow.
-- `drafts_ready`: risk check, emotion summary, and rewrite options are ready.
-- `ready_to_send`: the user selected or edited a draft.
-- `action_logged`: the user copied, saved, or marked the message as sent.
-- `reviewed`: the user submitted a review card.
+UI state is separate:
 
-Events live in `EventLog`:
-
-- `raw_log_created`
-- `risk_detected`
-- `rewrite_generated`
-- `rewrite_selected`
-- `message_edited`
-- `message_copied`
-- `marked_sent`
-- `review_submitted`
-- `growth_artifact_created`
+```ts
+type ComposerState =
+  | "idle"
+  | "permission_needed"
+  | "listening"
+  | "uploading"
+  | "thinking"
+  | "speaking"
+  | "done"
+  | "blocked"
+  | "error";
+```
 
 ## Data Model
 
-Core chain:
+Active chain:
 
 ```text
 Session
-  RawLog
-  RiskCheck
-  EmotionSummary
-  RewriteOption[]
-  SessionSelection
-  ActionRecord
-  ReviewRecord
+  VoiceTurn[]
   EventLog[]
 ```
 
-Model ownership:
+`VoiceTurn` owns:
 
-- `Session`: one opening task; stores scene, recipient type, desired tone, and current status.
-- `RawLog`: private original text. Do not show it in lists by default.
-- `RiskCheck`: safety audit result with level, categories, and reason.
-- `EmotionSummary`: one short understanding summary, emotions JSON, user need, gentle next step.
-- `RewriteOption`: generated sendable options. They are candidates, not final truth.
-- `SessionSelection`: selected and edited final draft. This is the source of truth for the outgoing message.
-- `ActionRecord`: the real action marker: save, copy, sent, target label, and channel.
-- `ReviewRecord`: result, user feeling, next step, and AI review card.
-- `EventLog`: local funnel events, not a replacement for business state.
+- transcript
+- intent
+- relationship metadata
+- emotion metadata
+- safety mode
+- delivery plan
+- Melog short reply
+- one sendable message
+- quality guard result
+- copy timestamp
 
-## Server Actions
+## API Boundary
 
-Current mutation surface:
+Active mutations:
 
-- `createSessionAction(formData)`
-- `regenerateRewritesAction(formData)`
-- `selectRewriteAction(formData)`
-- `updateSelectedDraftAction(sessionId, content)`
-- `saveForLaterAction(input)`
-- `recordCopyAction(input)`
-- `markSentAction(input)`
-- `submitReviewAction(formData)`
-- `deleteSessionAction(formData)`
+- `POST /api/voice/turn`
+- `POST /api/sessions/[id]/copy`
 
 Rules:
 
-- Validate every form or client payload with Zod.
+- Validate request payloads with Zod.
 - Keep one active code path per mutation.
+- Do not generate multiple rewrite options.
 - Do not keep old action names as compatibility aliases.
-- If a schema or route changes during MVP, update callers and tests instead of preserving fallback branches.
+- Do not expose old workflow routes in the voice-first product.
 
-## AI Boundary
+## Melog Agent Boundary
 
-Stable AI interface:
+Stable result:
 
-- `detectRisk(rawText)`
-- `analyzeEmotion(rawText, contextMeta)`
-- `generateRewrites(rawText, contextMeta, analysis)`
-- `generateReviewSummary(reviewInput)`
+```ts
+type MelogVoiceAgentResult = {
+  transcript: string;
+  understanding: {
+    intent: string;
+    targetPerson?: string;
+    relationshipType?: string;
+    emotionPrimary: string;
+    emotionSecondary: string[];
+    sensitivity: "low" | "medium" | "high";
+    oneLineRead: string;
+  };
+  safety: {
+    mode: "normal" | "careful" | "blocked";
+    riskLevel: "low" | "medium" | "high";
+    shouldBlock: boolean;
+    reason?: string;
+  };
+  deliveryPlan: {
+    goal: string;
+    strategy: string;
+    shouldAvoid: string[];
+    firstMove:
+      | "send_direct_message"
+      | "ask_for_meeting"
+      | "soft_opening"
+      | "set_boundary"
+      | "safety_support";
+  };
+  voiceReply: {
+    text: string;
+    audioBase64?: string;
+    audioUrl?: string;
+  };
+  sendable: {
+    title: string;
+    text: string;
+    microcopy: string;
+  };
+  quality: {
+    preservesUserIntent: boolean;
+    notJustParaphrase: boolean;
+    notTooGeneric: boolean;
+    relationshipAware: boolean;
+    sendableInWechat: boolean;
+    shouldRegenerate: boolean;
+  };
+  ui: {
+    mood: "soft" | "warm" | "careful" | "celebrate" | "safety";
+    suggestedTitle: string;
+  };
+};
+```
 
-Safety invariant:
+## Safety Invariant
 
-- high risk -> create `Session`, `RawLog`, `RiskCheck`, log event, redirect to `Safety`
-- high risk -> do not create normal `EmotionSummary` or `RewriteOption`
-- generated output -> user must confirm before sending
+- blocked risk -> create Session, create VoiceTurn, log event, return safety result
+- blocked risk -> do not generate normal relationship rewrite text
+- careful mode -> generate safer delivery strategy, usually a meeting request or softer opening
+- generated output -> user copies manually; Melog never sends on the user's behalf
 
-Style invariant:
+## Style Invariant
 
-- warm but not dependent
-- no diagnosis
-- no treatment framing
-- no "I will always be here"
-- no manipulation, revenge, harassment, or excessive testing of relationships
-
-## Cleanliness Policy
-
-This repo optimizes for a clean MVP architecture over backwards compatibility.
-
-- Delete compatibility code once the product model changes.
-- Let breakage reveal real callers, then fix those callers directly.
-- Do not preserve old routes, enum states, action names, empty migrations, or duplicate docs "just in case".
-- Keep migration history simple during pre-production local SQLite development.
-- Compatibility layers are allowed only when they protect real external users or persisted production data; name the removal condition in code or docs.
+- preserve the user's real intent
+- do not merely paraphrase raw input
+- do not use generic filler
+- do not diagnose
+- do not use therapy framing
+- do not say "我会一直陪着你"
+- do not manipulate, pressure, test, revenge, or harass
+- produce one natural WeChat-ready message
 
 ## Current Non-Goals
 
-- Long-term AI companionship
-- Public content feed
-- Real social matching
-- Native mobile app
-- Payment
+- full realtime voice call
+- long-term AI companionship
+- public content feed
+- real social matching
+- native mobile app
+- payment
 - CMS
-- Vector database or RAG
-- Real IM sending
+- vector database or RAG
+- real IM sending

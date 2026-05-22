@@ -2,7 +2,7 @@
   "name": "melog",
   "version": "1.0.0",
   "private": true,
-  "description": "Melog MVP: 记录、改写、行动、复盘的最小闭环。",
+  "description": "Melog MVP: voice-first AI message courier.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
