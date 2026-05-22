@@ -8,21 +8,22 @@ datasource db {
 }
 
 model Session {
-  id         String        @id @default(cuid())
-  status     SessionStatus @default(idle)
-  title      String?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  id        String        @id @default(cuid())
+  status    SessionStatus @default(idle)
+  title     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
 
-  voiceTurns VoiceTurn[]
-  events     EventLog[]
+  turns     MessageTurn[]
+  events    EventLog[]
 }
 
-model VoiceTurn {
-  id               String    @id @default(cuid())
+model MessageTurn {
+  id                String     @id @default(cuid())
   sessionId         String
-  inputMode         InputMode @default(text)
-  transcript        String
+  inputMode         InputMode  @default(text)
+  rawInput          String
+  normalizedInput   String?
   intent            String?
   targetPerson      String?
   relationshipType  String?
@@ -32,24 +33,22 @@ model VoiceTurn {
   safetyMode        SafetyMode @default(normal)
   riskLevel         String?
   riskJson          String?
+  deliveryMove      String?
   deliveryGoal      String?
   deliveryStrategy  String?
-  firstMove         String?
-  voiceReplyText    String?
-  voiceReplyAudioKey String?
-  sendableTitle     String?
-  sendableText      String?
-  sendableMicrocopy String?
+  deliveryAvoidJson String?
+  melogReason       String?
+  draftTitle        String?
+  draftText         String?
+  draftMicrocopy    String?
   qualityJson       String?
   oneLineRead       String?
   uiMood            String?
-  userAudioKey      String?
-  durationMs        Int?
   copiedAt          DateTime?
   savedAt           DateTime?
-  createdAt         DateTime  @default(now())
+  createdAt         DateTime   @default(now())
 
-  session           Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session           Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId])
   @@index([createdAt])
@@ -77,8 +76,8 @@ enum SessionStatus {
 }
 
 enum InputMode {
-  voice
   text
+  speech
 }
 
 enum SafetyMode {
@@ -88,8 +87,9 @@ enum SafetyMode {
 }
 
 enum EventName {
-  voice_turn_created
-  voice_turn_copied
-  voice_turn_saved
+  turn_created
+  turn_copied
+  turn_saved
   risk_detected
+  quality_regenerated
 }

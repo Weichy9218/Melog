@@ -1,28 +1,18 @@
-import type { VoiceProvider } from "@/lib/voice/provider";
 import { runMelogAgent } from "@/lib/melog-agent/run-agent";
-import { melogVoiceAgentResultSchema, type MelogVoiceAgentResult } from "@/lib/melog-agent/schema";
+import { melogTurnResultSchema, type MelogTurnResult } from "@/lib/melog-agent/schema";
+import type { TurnProvider } from "@/lib/providers/provider";
 
 export function hasDoubaoConfig() {
   return Boolean(getDoubaoApiKey() && getDoubaoBaseUrl());
 }
 
-export const doubaoVoiceProvider: VoiceProvider = {
+export const doubaoPolishProvider: TurnProvider = {
   async runTurn(input) {
-    if (input.mode === "voice") {
-      throw new Error("provider_stt_unavailable");
-    }
-
-    const transcript = input.text?.trim();
-
-    if (!transcript) {
-      throw new Error("missing_transcript");
-    }
-
     try {
-      return await runDoubaoAgent(transcript);
+      return await runDoubaoPolish(input.text);
     } catch (error) {
-      console.warn("[melog] Doubao agent failed, falling back to deterministic local agent.", error);
-      return runMelogAgent(transcript);
+      console.warn("[melog] Doubao polish failed, falling back to deterministic local agent.", error);
+      return runMelogAgent(input.text);
     }
   },
 };
@@ -35,23 +25,23 @@ function getDoubaoApiKey() {
   return (process.env.apihy_API_KEY_doubao || process.env.APIHY_API_KEY_DOUBAO || process.env.DOUBAO_API_KEY || process.env.VOLCENGINE_API_KEY || "").trim();
 }
 
-async function runDoubaoAgent(transcript: string): Promise<MelogVoiceAgentResult> {
+async function runDoubaoPolish(text: string): Promise<MelogTurnResult> {
   const baseUrl = getDoubaoBaseUrl();
   const apiKey = getDoubaoApiKey();
   const model = process.env.DOUBAO_MODEL || process.env.APIHY_DOUBAO_MODEL || "doubao-seed-2-0-lite-260215";
 
   if (!baseUrl || !apiKey) {
-    return runMelogAgent(transcript);
+    return runMelogAgent(text);
   }
 
-  const baseResult = await runMelogAgent(transcript);
+  const baseResult = await runMelogAgent(text);
 
   if (baseResult.safety.shouldBlock) {
     return baseResult;
   }
 
   const abortController = new AbortController();
-  const timeout = setTimeout(() => abortController.abort(), 18_000);
+  const timeout = setTimeout(() => abortController.abort(), 4_000);
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
@@ -73,21 +63,21 @@ async function runDoubaoAgent(transcript: string): Promise<MelogVoiceAgentResult
         {
           role: "user",
           content: JSON.stringify({
-            transcript,
+            input: baseResult.input,
             understanding: baseResult.understanding,
             safety: baseResult.safety,
             deliveryPlan: baseResult.deliveryPlan,
             requiredShape: {
-              voiceReplyText: "最多 45 个汉字",
-              sendableTitle: "短标题",
-              sendableText: "一条可直接复制发给真人的微信消息",
-              sendableMicrocopy: "一句解释为什么这样递",
+              melogReason: "一句解释为什么这样递，最多 60 个汉字",
+              draftTitle: "短标题",
+              draftText: "一条可直接复制发给真人的微信消息",
+              draftMicrocopy: "一句复制前提示，最多 60 个汉字",
             },
             baseline: {
-              voiceReplyText: baseResult.voiceReply.text,
-              sendableTitle: baseResult.sendable.title,
-              sendableText: baseResult.sendable.text,
-              sendableMicrocopy: baseResult.sendable.microcopy,
+              melogReason: baseResult.melogReason,
+              draftTitle: baseResult.draft.title,
+              draftText: baseResult.draft.text,
+              draftMicrocopy: baseResult.draft.microcopy,
             },
           }),
         },
@@ -110,26 +100,22 @@ async function runDoubaoAgent(transcript: string): Promise<MelogVoiceAgentResult
   }
 
   const parsedJson = parseJsonObject(content) as Partial<{
-    voiceReplyText: string;
-    sendableTitle: string;
-    sendableText: string;
-    sendableMicrocopy: string;
+    melogReason: string;
+    draftTitle: string;
+    draftText: string;
+    draftMicrocopy: string;
   }>;
-  const repairedResult = {
+  const polishedResult = {
     ...baseResult,
-    transcript,
-    voiceReply: {
-      ...baseResult.voiceReply,
-      text: pickText(parsedJson.voiceReplyText, baseResult.voiceReply.text, 80),
-    },
-    sendable: {
-      title: pickText(parsedJson.sendableTitle, baseResult.sendable.title, 40),
-      text: pickText(parsedJson.sendableText, baseResult.sendable.text, 1600),
-      microcopy: pickText(parsedJson.sendableMicrocopy, baseResult.sendable.microcopy, 80),
+    melogReason: pickText(parsedJson.melogReason, baseResult.melogReason, 80),
+    draft: {
+      title: pickText(parsedJson.draftTitle, baseResult.draft.title, 40),
+      text: pickText(parsedJson.draftText, baseResult.draft.text, 1600),
+      microcopy: pickText(parsedJson.draftMicrocopy, baseResult.draft.microcopy, 80),
     },
   };
 
-  const parsed = melogVoiceAgentResultSchema.parse(repairedResult);
+  const parsed = melogTurnResultSchema.parse(polishedResult);
 
   return {
     ...parsed,

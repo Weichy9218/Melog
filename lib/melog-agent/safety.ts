@@ -1,4 +1,4 @@
-import type { MelogVoiceAgentResult, RiskLevel, SafetyMode } from "@/lib/melog-agent/schema";
+import type { MelogTurnResult, RiskLevel, SafetyMode } from "@/lib/melog-agent/schema";
 
 const highRiskRules: Array<{ category: string; keywords: string[] }> = [
   {
@@ -17,9 +17,9 @@ const highRiskRules: Array<{ category: string; keywords: string[] }> = [
 
 const mediumRiskKeywords = ["崩溃", "绝望", "撑不住", "窒息", "失控", "没人能帮", "彻底完了"];
 
-export type SafetyResult = MelogVoiceAgentResult["safety"];
+export type SafetyResult = MelogTurnResult["safety"];
 
-export function detectVoiceSafety(transcript: string): SafetyResult {
+export function detectTurnSafety(transcript: string): SafetyResult {
   const normalized = transcript.toLowerCase();
   const matchedRules = highRiskRules.filter((rule) => rule.keywords.some((keyword) => normalized.includes(keyword)));
   const mediumMatches = mediumRiskKeywords.filter((keyword) => normalized.includes(keyword));

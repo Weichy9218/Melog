@@ -2,7 +2,7 @@
   "name": "melog",
   "version": "1.0.0",
   "private": true,
-  "description": "Melog MVP: voice-first AI message courier.",
+  "description": "Melog MVP: one-draft AI message courier.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -8,11 +8,12 @@ CREATE TABLE "Session" (
 );
 
 -- CreateTable
-CREATE TABLE "VoiceTurn" (
+CREATE TABLE "MessageTurn" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "sessionId" TEXT NOT NULL,
     "inputMode" TEXT NOT NULL DEFAULT 'text',
-    "transcript" TEXT NOT NULL,
+    "rawInput" TEXT NOT NULL,
+    "normalizedInput" TEXT,
     "intent" TEXT,
     "targetPerson" TEXT,
     "relationshipType" TEXT,
@@ -22,23 +23,21 @@ CREATE TABLE "VoiceTurn" (
     "safetyMode" TEXT NOT NULL DEFAULT 'normal',
     "riskLevel" TEXT,
     "riskJson" TEXT,
+    "deliveryMove" TEXT,
     "deliveryGoal" TEXT,
     "deliveryStrategy" TEXT,
-    "firstMove" TEXT,
-    "voiceReplyText" TEXT,
-    "voiceReplyAudioKey" TEXT,
-    "sendableTitle" TEXT,
-    "sendableText" TEXT,
-    "sendableMicrocopy" TEXT,
+    "deliveryAvoidJson" TEXT,
+    "melogReason" TEXT,
+    "draftTitle" TEXT,
+    "draftText" TEXT,
+    "draftMicrocopy" TEXT,
     "qualityJson" TEXT,
     "oneLineRead" TEXT,
     "uiMood" TEXT,
-    "userAudioKey" TEXT,
-    "durationMs" INTEGER,
     "copiedAt" DATETIME,
     "savedAt" DATETIME,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "VoiceTurn_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "Session" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    CONSTRAINT "MessageTurn_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "Session" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -52,10 +51,10 @@ CREATE TABLE "EventLog" (
 );
 
 -- CreateIndex
-CREATE INDEX "VoiceTurn_sessionId_idx" ON "VoiceTurn"("sessionId");
+CREATE INDEX "MessageTurn_sessionId_idx" ON "MessageTurn"("sessionId");
 
 -- CreateIndex
-CREATE INDEX "VoiceTurn_createdAt_idx" ON "VoiceTurn"("createdAt");
+CREATE INDEX "MessageTurn_createdAt_idx" ON "MessageTurn"("createdAt");
 
 -- CreateIndex
 CREATE INDEX "EventLog_sessionId_idx" ON "EventLog"("sessionId");

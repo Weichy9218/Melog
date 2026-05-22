@@ -1,4 +1,4 @@
-import type { MelogVoiceAgentResult } from "@/lib/melog-agent/schema";
+import type { MelogTurnResult } from "@/lib/melog-agent/schema";
 
 const genericPhrases = [
   "我想把真实想法说清楚",
@@ -8,12 +8,12 @@ const genericPhrases = [
   "我可能还没有整理得特别好",
 ];
 
-export function runQualityGuard(result: Omit<MelogVoiceAgentResult, "quality">): MelogVoiceAgentResult["quality"] {
-  const sendable = result.sendable.text;
-  const overlap = charOverlapRatio(result.transcript, sendable);
+export function runQualityGuard(result: Omit<MelogTurnResult, "quality">): MelogTurnResult["quality"] {
+  const sendable = result.draft.text;
+  const overlap = charOverlapRatio(result.input.normalized, sendable);
   const preservesUserIntent = preservesIntent(result);
   const notJustParaphrase = overlap < 0.62;
-  const notTooGeneric = !genericPhrases.some((phrase) => `${sendable}\n${result.voiceReply.text}\n${result.deliveryPlan.strategy}`.includes(phrase));
+  const notTooGeneric = !genericPhrases.some((phrase) => `${sendable}\n${result.melogReason}\n${result.deliveryPlan.strategy}`.includes(phrase));
   const relationshipAware = Boolean(result.understanding.targetPerson && result.understanding.relationshipType);
   const sendableInWechat = sendable.length >= 20 && sendable.length <= 1200 && !/Markdown|JSON|```/.test(sendable);
   const shouldRegenerate = !preservesUserIntent || !notJustParaphrase || !notTooGeneric || !relationshipAware || !sendableInWechat;
@@ -28,21 +28,21 @@ export function runQualityGuard(result: Omit<MelogVoiceAgentResult, "quality">):
   };
 }
 
-function preservesIntent(result: Omit<MelogVoiceAgentResult, "quality">) {
+function preservesIntent(result: Omit<MelogTurnResult, "quality">) {
   if (result.understanding.intent === "confess_affection") {
-    return /喜欢|心意|坦诚|感激|感谢/.test(result.sendable.text);
+    return /喜欢|心意|坦诚|感激|感谢/.test(result.draft.text);
   }
 
   if (result.understanding.intent === "academic_exit") {
-    return /读博|继续读|科研|论文|职业方向|状态/.test(result.sendable.text) && /约|聊|沟通/.test(result.sendable.text);
+    return /读博|继续读|科研|论文|职业方向|状态/.test(result.draft.text) && /约|聊|沟通/.test(result.draft.text);
   }
 
   if (result.understanding.intent === "paper_review_help") {
-    return /论文|拒稿|评审|修改|原因|毕业/.test(result.sendable.text) && /帮|看|复盘|约|聊/.test(result.sendable.text);
+    return /论文|拒稿|评审|修改|原因|毕业/.test(result.draft.text) && /帮|看|复盘|约|聊/.test(result.draft.text);
   }
 
   if (result.understanding.intent === "decline") {
-    return /没办法|不方便|不能|拒绝|答应/.test(result.sendable.text);
+    return /没办法|不方便|不能|拒绝|答应/.test(result.draft.text);
   }
 
   return true;

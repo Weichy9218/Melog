@@ -26,13 +26,13 @@ export function excerpt(text: string, maxLength = 84) {
 
 export function sessionTitle(input: {
   title?: string | null;
-  voiceTurns?: Array<{
-    sendableTitle?: string | null;
+  turns?: Array<{
+    draftTitle?: string | null;
     oneLineRead?: string | null;
     riskLevel?: string | null;
   }> | null;
 }) {
-  const latestTurn = input.voiceTurns?.[0];
+  const latestTurn = input.turns?.[0];
 
   if (latestTurn?.riskLevel === "high") {
     return "需要先暂停整理的一次开口";
@@ -42,8 +42,8 @@ export function sessionTitle(input: {
     return compactGoal(input.title);
   }
 
-  if (latestTurn?.sendableTitle) {
-    return compactGoal(latestTurn.sendableTitle);
+  if (latestTurn?.draftTitle) {
+    return compactGoal(latestTurn.draftTitle);
   }
 
   return latestTurn?.oneLineRead ? compactGoal(latestTurn.oneLineRead) : "一次想说出口的话";

@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 
 async function main() {
   await prisma.eventLog.deleteMany();
-  await prisma.voiceTurn.deleteMany();
+  await prisma.messageTurn.deleteMany();
   await prisma.session.deleteMany();
 
   const transcript = "我喜欢我的学姐，感谢她带我写论文，我想表白。";
@@ -16,10 +16,11 @@ async function main() {
     data: {
       status: "completed",
       title: result.ui.suggestedTitle,
-      voiceTurns: {
+      turns: {
         create: {
           inputMode: "text",
-          transcript: result.transcript,
+          rawInput: result.input.raw,
+          normalizedInput: result.input.normalized,
           intent: result.understanding.intent,
           targetPerson: result.understanding.targetPerson,
           relationshipType: result.understanding.relationshipType,
@@ -29,13 +30,14 @@ async function main() {
           safetyMode: result.safety.mode,
           riskLevel: result.safety.riskLevel,
           riskJson: JSON.stringify(result.safety),
+          deliveryMove: result.deliveryPlan.move,
           deliveryGoal: result.deliveryPlan.goal,
           deliveryStrategy: result.deliveryPlan.strategy,
-          firstMove: result.deliveryPlan.firstMove,
-          voiceReplyText: result.voiceReply.text,
-          sendableTitle: result.sendable.title,
-          sendableText: result.sendable.text,
-          sendableMicrocopy: result.sendable.microcopy,
+          deliveryAvoidJson: JSON.stringify(result.deliveryPlan.shouldAvoid),
+          melogReason: result.melogReason,
+          draftTitle: result.draft.title,
+          draftText: result.draft.text,
+          draftMicrocopy: result.draft.microcopy,
           qualityJson: JSON.stringify(result.quality),
           oneLineRead: result.understanding.oneLineRead,
           uiMood: result.ui.mood,
@@ -49,18 +51,18 @@ async function main() {
     data: [
       {
         sessionId: session.id,
-        name: "voice_turn_created",
+        name: "turn_created",
         payload: JSON.stringify({
-          mode: "text",
+          inputMode: "text",
           safetyMode: result.safety.mode,
           riskLevel: result.safety.riskLevel,
           intent: result.understanding.intent,
-          firstMove: result.deliveryPlan.firstMove,
+          deliveryMove: result.deliveryPlan.move,
         }),
       },
       {
         sessionId: session.id,
-        name: "voice_turn_copied",
+        name: "turn_copied",
       },
     ],
   });

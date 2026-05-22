@@ -30,16 +30,17 @@ type SpeechRecognitionWindow = Window &
     webkitSpeechRecognition?: BrowserSpeechRecognitionConstructor;
   };
 
-export type SpeechRecognitionState = "idle" | "listening" | "unsupported" | "error";
+export type SpeechInputState = "idle" | "listening" | "unsupported" | "error";
 
 // Browser speech recognition is the current lightest way to make the MVP voice-usable
 // when the configured Doubao/APIHY gateway does not expose a server-side STT endpoint.
-export function useSpeechRecognition() {
+export function useSpeechInput() {
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const transcriptRef = useRef("");
   const resolverRef = useRef<((value: string | null) => void) | null>(null);
-  const [state, setState] = useState<SpeechRecognitionState>("idle");
+  const [state, setState] = useState<SpeechInputState>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [liveTranscript, setLiveTranscript] = useState("");
 
   const isSupported = useCallback(() => {
     if (typeof window === "undefined") {
@@ -60,11 +61,12 @@ export function useSpeechRecognition() {
 
     if (!SpeechRecognition) {
       setState("unsupported");
-      setError("当前浏览器没有 Web Speech 语音转文字能力。这不是文件位置问题；当前 APIHY Doubao key 也没有服务端 STT，只能先打字。");
+      setError("当前浏览器没有语音转文字能力，可以直接打字。");
       return false;
     }
 
     transcriptRef.current = "";
+    setLiveTranscript("");
     const recognition = new SpeechRecognition();
     recognition.lang = "zh-CN";
     recognition.continuous = true;
@@ -80,6 +82,7 @@ export function useSpeechRecognition() {
       }
 
       transcriptRef.current = parts.join("").trim();
+      setLiveTranscript(transcriptRef.current);
     };
 
     recognition.onerror = (event) => {
@@ -128,6 +131,7 @@ export function useSpeechRecognition() {
 
     recognitionRef.current = null;
     setState("idle");
+    setLiveTranscript(transcript ?? "");
     return transcript;
   }, []);
 
@@ -136,6 +140,7 @@ export function useSpeechRecognition() {
     recognitionRef.current = null;
     resolverRef.current = null;
     transcriptRef.current = "";
+    setLiveTranscript("");
     setState("idle");
     setError(null);
   }, []);
@@ -145,6 +150,7 @@ export function useSpeechRecognition() {
   return {
     state,
     error,
+    liveTranscript,
     available: isSupported(),
     isSupported,
     isListening: state === "listening",

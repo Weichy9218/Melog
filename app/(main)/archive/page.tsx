@@ -12,14 +12,14 @@ export default async function ArchivePage() {
   const sessions = await prisma.session.findMany({
     orderBy: { updatedAt: "desc" },
     include: {
-      voiceTurns: {
+      turns: {
         orderBy: { createdAt: "desc" },
         take: 1,
       },
     },
   });
 
-  const voiceSessions = sessions.filter((session) => session.voiceTurns.length > 0);
+  const turnSessions = sessions.filter((session) => session.turns.length > 0);
 
   return (
     <div className="page-motion mx-auto grid w-full max-w-[640px] gap-5">
@@ -31,12 +31,12 @@ export default async function ArchivePage() {
           <h1 className="text-2xl font-semibold">历史</h1>
           <p className="text-sm leading-6 text-muted-foreground">这里只显示标题、时间、情绪和复制状态，不展示完整原话。</p>
         </div>
-        <Button asChild className="rounded-full" size="sm">
+        <Button asChild className="rounded-[var(--radius-control)]" size="sm">
           <Link href="/">再说一句</Link>
         </Button>
       </header>
 
-      {voiceSessions.length === 0 ? (
+      {turnSessions.length === 0 ? (
         <Card className="border-transparent bg-[rgba(255,253,249,0.72)]">
           <CardHeader>
             <CardTitle>还没有历史</CardTitle>
@@ -45,30 +45,53 @@ export default async function ArchivePage() {
         </Card>
       ) : (
         <div className="grid gap-3">
-          {voiceSessions.map((session) => {
-            const turn = session.voiceTurns[0];
+          {turnSessions.map((session) => {
+            const turn = session.turns[0];
 
             return (
-              <Card key={session.id} className="border-transparent bg-[rgba(255,253,249,0.78)]">
-                <CardHeader className="grid gap-2">
-                  <div className="grid gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle className="leading-6">{session.title ?? turn.sendableTitle ?? "一次想说出口的话"}</CardTitle>
-                      <Badge variant={turn.safetyMode === "blocked" ? "outline" : turn.copiedAt ? "default" : "secondary"}>
-                        {turn.safetyMode === "blocked" ? "安全提示" : turn.copiedAt ? "已复制" : "未复制"}
-                      </Badge>
+              <Link key={session.id} className="group block" href={`/archive/${turn.id}`}>
+                <Card className="border-transparent bg-[rgba(255,253,249,0.78)] transition-[background,transform,box-shadow] duration-200 group-hover:-translate-y-0.5 group-hover:bg-[rgba(255,253,249,0.94)] group-hover:shadow-[0_22px_60px_-42px_rgba(65,47,31,0.5)]">
+                  <CardHeader className="grid gap-2">
+                    <div className="grid gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <CardTitle className="leading-6">{session.title ?? turn.draftTitle ?? "一次想说出口的话"}</CardTitle>
+                        <Badge variant={turn.safetyMode === "blocked" ? "outline" : turn.copiedAt ? "default" : "secondary"}>
+                          {turn.safetyMode === "blocked" ? "安全提示" : turn.copiedAt ? "已复制" : "未复制"}
+                        </Badge>
+                      </div>
+                      <CardDescription>
+                        {formatDateTime(turn.createdAt)} · {turn.targetPerson ?? turn.relationshipType ?? "关系未命名"} ·{" "}
+                        {getDeliveryLabel(turn.safetyMode, turn.deliveryMove)}
+                      </CardDescription>
                     </div>
-                    <CardDescription>
-                      {formatDateTime(turn.createdAt)} · {turn.safetyMode === "careful" ? "谨慎表达" : turn.emotionPrimary ?? "情绪未命名"} ·{" "}
-                      {turn.firstMove ?? turn.intent ?? "unknown"}
-                    </CardDescription>
-                  </div>
-                </CardHeader>
-              </Card>
+                    <p className="text-sm font-medium text-[color:var(--primary-deep)] opacity-0 transition-opacity group-hover:opacity-100">查看这次整理</p>
+                  </CardHeader>
+                </Card>
+              </Link>
             );
           })}
         </div>
       )}
     </div>
   );
+}
+
+function getDeliveryLabel(safetyMode: string, deliveryMove: string | null) {
+  if (safetyMode === "blocked") {
+    return "安全提示";
+  }
+
+  if (safetyMode === "careful") {
+    return "谨慎表达";
+  }
+
+  const labels: Record<string, string> = {
+    ask_for_meeting: "先约沟通",
+    direct_message: "直接表达",
+    safety_support: "现实支持",
+    set_boundary: "边界优先",
+    soft_opening: "先开口",
+  };
+
+  return deliveryMove ? labels[deliveryMove] ?? "已整理" : "已整理";
 }

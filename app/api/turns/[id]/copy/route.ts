@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { copyVoiceTurnRequestSchema } from "@/lib/melog-agent/schema";
 import { trackEvent } from "@/lib/events";
+import { copyTurnRequestSchema } from "@/lib/melog-agent/schema";
 import { prisma } from "@/lib/prisma";
 
 type RouteContext = {
@@ -9,9 +9,9 @@ type RouteContext = {
 };
 
 export async function POST(request: Request, context: RouteContext) {
-  const { id: sessionId } = await context.params;
+  const { id: turnId } = await context.params;
   const body = await request.json().catch(() => ({}));
-  const parsed = copyVoiceTurnRequestSchema.safeParse(body);
+  const parsed = copyTurnRequestSchema.safeParse(body);
 
   if (!parsed.success) {
     return NextResponse.json(
@@ -23,28 +23,28 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  const turn = await prisma.voiceTurn.findUnique({
-    where: { id: parsed.data.turnId },
+  const turn = await prisma.messageTurn.findUnique({
+    where: { id: turnId },
     select: { id: true, sessionId: true },
   });
 
-  if (!turn || turn.sessionId !== sessionId) {
+  if (!turn) {
     return NextResponse.json({ error: "turn_not_found" }, { status: 404 });
   }
 
   const copiedAt = new Date();
 
-  await prisma.voiceTurn.update({
+  await prisma.messageTurn.update({
     where: { id: turn.id },
     data: {
       copiedAt,
-      sendableText: parsed.data.editedText,
+      draftText: parsed.data.editedText,
     },
   });
 
   await trackEvent({
-    sessionId,
-    name: "voice_turn_copied",
+    sessionId: turn.sessionId,
+    name: "turn_copied",
     payload: { turnId: turn.id, edited: Boolean(parsed.data.editedText) },
   });
 
